@@ -1,0 +1,40 @@
+services:
+  api:
+    build: .
+    environment:
+      LAB_MODE: ${LAB_MODE:-vulnerable}
+      LAB_HINTS: ${LAB_HINTS:-off}
+      JWT_SECRET: ${JWT_SECRET:-vulnpay-dev-secret}
+      DATABASE_URL: sqlite:////data/vulnpay.db
+      LOG_DIR: /logs
+      PARTNER_BASE_URL: http://partner:9000
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+    depends_on:
+      partner:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vulnlab
+
+  partner:
+    build: ./partner
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vulnlab
+
+networks:
+  vulnlab: {}
